@@ -7,15 +7,25 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::{
-    factories::{goods_factories::goods_request_to_entity, http_factories::http_response}, models::{goods_models::GoodsRequest, http_models::ApiStatus}, repositories::{goods_repositories::{delete_goods, find_goods, update_goods}, insert_goods}, state::AppState,
+    factories::{goods_factories::goods_request_to_entity, http_factories::http_response},
+    models::{goods_models::GoodsRequest, http_models::ApiStatus},
+    repositories::{
+        goods_repositories::{delete_goods, find_goods, update_goods},
+        insert_goods,
+    },
+    state::AppState,
 };
 
 pub async fn get_goods(State(state): State<AppState>, Path(id): Path<Uuid>) -> impl IntoResponse {
     let get_goods = match find_goods(&state.db, id).await {
         Ok(data) => data,
         Err(rejection) => {
-            return http_response(ApiStatus::DBRecordNotFound, &rejection.to_string(), json!({}))
-                .into_response();
+            return http_response(
+                ApiStatus::DBRecordNotFound,
+                &rejection.to_string(),
+                json!({}),
+            )
+            .into_response();
         }
     };
 
@@ -66,12 +76,15 @@ pub async fn edit_goods(
         }
     };
 
-
     let mut get_goods = match find_goods(&state.db, id).await {
         Ok(data) => data,
         Err(rejection) => {
-            return http_response(ApiStatus::DBRecordNotFound, &rejection.to_string(), json!({}))
-                .into_response();
+            return http_response(
+                ApiStatus::DBRecordNotFound,
+                &rejection.to_string(),
+                json!({}),
+            )
+            .into_response();
         }
     };
 
@@ -86,10 +99,18 @@ pub async fn edit_goods(
         }
     };
 
-    http_response(ApiStatus::Ok, "Goods has been updated", json!(updated_goods)).into_response()
+    http_response(
+        ApiStatus::Ok,
+        "Goods has been updated",
+        json!(updated_goods),
+    )
+    .into_response()
 }
 
-pub async fn remove_goods(State(state): State<AppState>, Path(id): Path<Uuid>) -> impl IntoResponse {
+pub async fn remove_goods(
+    State(state): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> impl IntoResponse {
     let deleted_goods = match delete_goods(&state.db, id).await {
         Ok(data) => data,
         Err(rejection) => {
@@ -98,5 +119,10 @@ pub async fn remove_goods(State(state): State<AppState>, Path(id): Path<Uuid>) -
         }
     };
 
-    http_response(ApiStatus::Ok, "Goods has been deleted", json!(deleted_goods)).into_response()
+    http_response(
+        ApiStatus::Ok,
+        "Goods has been deleted",
+        json!(deleted_goods),
+    )
+    .into_response()
 }
