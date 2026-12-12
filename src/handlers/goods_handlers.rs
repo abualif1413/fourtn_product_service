@@ -9,15 +9,11 @@ use uuid::Uuid;
 use crate::{
     factories::{goods_factories::goods_request_to_entity, http_factories::http_response},
     models::{goods_models::GoodsRequest, http_models::ApiStatus},
-    repositories::{
-        goods_repositories::{delete_goods, find_goods, update_goods},
-        insert_goods,
-    },
     state::AppState,
 };
 
 pub async fn get_goods(State(state): State<AppState>, Path(id): Path<Uuid>) -> impl IntoResponse {
-    let get_goods = match find_goods(&state.db, id).await {
+    let get_goods = match state.goods_repository.find_goods(id).await {
         Ok(data) => data,
         Err(rejection) => {
             return http_response(
@@ -48,7 +44,11 @@ pub async fn add_goods(
         }
     };
 
-    let new_goods = match insert_goods(&state.db, goods_request_to_entity(request)).await {
+    let new_goods = match state
+        .goods_repository
+        .insert_goods(goods_request_to_entity(request))
+        .await
+    {
         Ok(data) => data,
         Err(rejection) => {
             return http_response(ApiStatus::DBError, &rejection.to_string(), json!({}))
@@ -76,7 +76,7 @@ pub async fn edit_goods(
         }
     };
 
-    let mut get_goods = match find_goods(&state.db, id).await {
+    let mut get_goods = match state.goods_repository.find_goods(id).await {
         Ok(data) => data,
         Err(rejection) => {
             return http_response(
@@ -91,7 +91,7 @@ pub async fn edit_goods(
     get_goods.name = request.name;
     get_goods.brand = request.brand;
 
-    let updated_goods = match update_goods(&state.db, get_goods).await {
+    let updated_goods = match state.goods_repository.update_goods(get_goods).await {
         Ok(data) => data,
         Err(rejection) => {
             return http_response(ApiStatus::DBError, &rejection.to_string(), json!({}))
@@ -111,7 +111,7 @@ pub async fn remove_goods(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> impl IntoResponse {
-    let deleted_goods = match delete_goods(&state.db, id).await {
+    let deleted_goods = match state.goods_repository.delete_goods(id).await {
         Ok(data) => data,
         Err(rejection) => {
             return http_response(ApiStatus::DBError, &rejection.to_string(), json!({}))

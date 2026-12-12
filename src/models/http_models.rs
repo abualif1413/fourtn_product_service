@@ -2,11 +2,11 @@ use serde::Serialize;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum ApiStatus {
-  Ok,
-  Created,
-  RequestPayloadError,
-  DBError,
-  DBRecordNotFound,
+    Ok,
+    Created,
+    RequestPayloadError,
+    DBError,
+    DBRecordNotFound,
 }
 
 #[derive(Serialize)]
