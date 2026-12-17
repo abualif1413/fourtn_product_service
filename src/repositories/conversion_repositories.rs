@@ -1,4 +1,4 @@
-use sqlx::{FromRow, PgPool};
+use sqlx::{FromRow, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::models::conversion_models::ConversionEntity;
@@ -13,7 +13,7 @@ impl ConversionRepository {
         Self { pool }
     }
 
-    pub async fn get_by_id(&self, conversion_id: Uuid) -> Result<ConversionEntity, sqlx::Error> {
+    pub async fn get_by_id(&self, conversion_id: &Uuid) -> Result<ConversionEntity, sqlx::Error> {
         let query = sqlx::query(
             r#"
       SELECT id, goods_id, unit, conversion, created_at, updated_at
@@ -54,21 +54,34 @@ impl ConversionRepository {
     pub async fn insert_conversion(
         &self,
         conversion_entity: ConversionEntity,
+        transaction: Option<&mut Transaction<'_, Postgres>>,
     ) -> Result<ConversionEntity, sqlx::Error> {
-        let query = sqlx::query(
-            r#"
+        let sql_insert = r#"
       INSERT INTO conversion (goods_id, unit, conversion)
     VALUES ($1, $2, $3)
     RETURNING id, goods_id, unit, conversion, created_at, updated_at;
-      "#,
-        )
-        .bind(conversion_entity.goods_id)
-        .bind(conversion_entity.unit)
-        .bind(conversion_entity.conversion)
-        .fetch_one(&self.pool)
-        .await?;
+      "#;
 
-        Ok(ConversionEntity::from_row(&query)?)
+        let result = match transaction {
+            Some(trx) => {
+                sqlx::query(sql_insert)
+                    .bind(conversion_entity.goods_id)
+                    .bind(conversion_entity.unit)
+                    .bind(conversion_entity.conversion)
+                    .fetch_one(&mut **trx)
+                    .await?
+            }
+            None => {
+                sqlx::query(sql_insert)
+                    .bind(conversion_entity.goods_id)
+                    .bind(conversion_entity.unit)
+                    .bind(conversion_entity.conversion)
+                    .fetch_one(&self.pool)
+                    .await?
+            }
+        };
+
+        Ok(ConversionEntity::from_row(&result)?)
     }
 
     pub async fn update_conversion(

@@ -13,3 +13,10 @@ serde_json = "1.0.157"
 sqlx = { version = "0.9.1", features = ["runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "chrono", "uuid", "rust_decimal"] }
 tokio = { version = "1.54.1", features = ["full"] }
 uuid = { version = "1", features = ["v4", "serde"] }
+
+[profile.release]
+strip = true        # Strips debug symbols and symbol tables (biggest immediate drop)
+lto = true          # Enables Link Time Optimization to remove unused code across crates
+codegen-units = 1   # Allows better cross-crate optimization (slower compile, smaller binary)
+opt-level = "z"     # Optimizes aggressively for size ("s" is slightly less aggressive)
+panic = "abort"     # Removes stack-unwinding cleanup code on panics

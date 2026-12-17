@@ -8,9 +8,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 use crate::{
-    factories::{
-        conversion_factories::conversion_request_to_entity, http_factories::http_response,
-    },
+    factories::{conversion_factories::ConversionFactory, http_factories::http_response},
     models::{conversion_models::ConversionRequest, http_models::ApiStatus},
     state::AppState,
 };
@@ -19,7 +17,7 @@ pub async fn find_conversion(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> impl IntoResponse {
-    let conversion = match state.conversion_repository.get_by_id(id).await {
+    let conversion = match state.conversion_repository.get_by_id(&id).await {
         Ok(data) => data,
         Err(rejection) => {
             return http_response(
@@ -39,7 +37,7 @@ pub async fn add_conversion(
     payload: Result<Json<ConversionRequest>, JsonRejection>,
 ) -> impl IntoResponse {
     let conversion_entity = match payload {
-        Ok(Json(data)) => conversion_request_to_entity(data),
+        Ok(Json(data)) => ConversionFactory::request_to_entity(data),
         Err(rejection) => {
             return http_response(
                 ApiStatus::RequestPayloadError,
@@ -51,7 +49,7 @@ pub async fn add_conversion(
     };
     let new_conversion = match state
         .conversion_repository
-        .insert_conversion(conversion_entity)
+        .insert_conversion(conversion_entity, None)
         .await
     {
         Ok(data) => data,
@@ -75,7 +73,7 @@ pub async fn edit_conversion(
     payload: Result<Json<ConversionRequest>, JsonRejection>,
 ) -> impl IntoResponse {
     let conversion_entity = match payload {
-        Ok(Json(data)) => conversion_request_to_entity(data),
+        Ok(Json(data)) => ConversionFactory::request_to_entity(data),
         Err(rejection) => {
             return http_response(
                 ApiStatus::RequestPayloadError,
@@ -86,7 +84,7 @@ pub async fn edit_conversion(
         }
     };
 
-    let mut current_entity = match state.conversion_repository.get_by_id(id).await {
+    let mut current_entity = match state.conversion_repository.get_by_id(&id).await {
         Ok(data) => data,
         Err(rejection) => {
             return http_response(
@@ -126,7 +124,7 @@ pub async fn remove_conversion(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
 ) -> impl IntoResponse {
-    let conversion_entity = match state.conversion_repository.get_by_id(id).await {
+    let conversion_entity = match state.conversion_repository.get_by_id(&id).await {
         Ok(data) => data,
         Err(rejection) => {
             return http_response(

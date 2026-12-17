@@ -16,3 +16,11 @@ pub struct GoodsRequest {
     pub name: String,
     pub brand: String,
 }
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct GoodsInitialRequest {
+    pub name: String,
+    pub brand: String,
+    pub unit: String,
+    pub conversion: Option<rust_decimal::Decimal>,
+}

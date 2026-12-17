@@ -1,4 +1,4 @@
-use sqlx::{FromRow, PgPool};
+use sqlx::{FromRow, PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
 use crate::models::goods_models::GoodsEntity;
@@ -13,7 +13,22 @@ impl GoodsRepository {
         Self { pool }
     }
 
-    pub async fn find_goods(&self, goods_id: Uuid) -> Result<GoodsEntity, sqlx::Error> {
+    pub async fn find_all(&self) -> Result<Vec<GoodsEntity>, sqlx::Error> {
+        let goods = sqlx::query(
+            r#"SELECT id, name, brand, created_at, updated_at FROM goods ORDER BY name ASC"#,
+        )
+        .fetch_all(&self.pool)
+        .await?;
+
+        let entities: Vec<GoodsEntity> = goods
+            .into_iter()
+            .map(|row| GoodsEntity::from_row(&row))
+            .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(entities)
+    }
+
+    pub async fn find_goods(&self, goods_id: &Uuid) -> Result<GoodsEntity, sqlx::Error> {
         let goods = sqlx::query(
             r#"
             SELECT id, name, brand, created_at, updated_at
@@ -31,20 +46,32 @@ impl GoodsRepository {
     pub async fn insert_goods(
         &self,
         goods_entity: GoodsEntity,
+        transaction: Option<&mut Transaction<'_, Postgres>>,
     ) -> Result<GoodsEntity, sqlx::Error> {
-        let inserted_goods = sqlx::query(
-            r#"
+        let sql_insert = r#"
         INSERT INTO goods (name, brand)
         VALUES ($1, $2)
         RETURNING id, name, brand, created_at, updated_at
-      "#,
-        )
-        .bind(&goods_entity.name)
-        .bind(&goods_entity.brand)
-        .fetch_one(&self.pool)
-        .await?;
+      "#;
 
-        Ok(GoodsEntity::from_row(&inserted_goods)?)
+        let result = match transaction {
+            Some(trx) => {
+                sqlx::query(sql_insert)
+                    .bind(&goods_entity.name)
+                    .bind(&goods_entity.brand)
+                    .fetch_one(&mut **trx)
+                    .await?
+            }
+            None => {
+                sqlx::query(sql_insert)
+                    .bind(&goods_entity.name)
+                    .bind(&goods_entity.brand)
+                    .fetch_one(&self.pool)
+                    .await?
+            }
+        };
+
+        Ok(GoodsEntity::from_row(&result)?)
     }
 
     pub async fn update_goods(
